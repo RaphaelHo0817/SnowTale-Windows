@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           foreach ($test in @('test','interaction_test','release_test','v2_test')) {
-            python -m ziglang cc -target x86_64-windows-gnu -O1 "$test.c" -lm -o "$test.exe"
+            python -m ziglang cc -target x86_64-windows-gnu -O1 "$test.c" gpu.obj -lm -ld2d1 -ld3d11 -ldxguid -lgdi32 -luser32 -o "$test.exe"
             if ($LASTEXITCODE -ne 0) { throw "Compile failed for $test" }
             & ".\$test.exe"
             if ($LASTEXITCODE -ne 0) { throw "Test failed for $test" }

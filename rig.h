@@ -43,7 +43,7 @@ static void seasonalPet(Scene *d, int i, float phase, float stride, float angle)
     for(int q=-1;q<=1;q+=2){BALLAT(q*8,33,4,fur);BALLAT(q*8,33,2,0xf5c2a3);}
     BALLAT(0,22,5,0xf6ddb3);
   } else if(season==4){ // little lion dance costume
-    for(int q=-2;q<=2;q++)BALLAT(q*5,33-fabsf(q)*1.5,4,0xffca53);
+    for(int q=-2;q<=2;q++)BALLAT(q*5,33-abs(q)*1.5,4,0xffca53);
     BAR(-10,24,10,24,3,WHITE);BALLAT(0,36,3,accent);
   } else { BALLAT(0,14,6,0xffffff); }
   if(season!=2)for(int q=-1;q<=1;q+=2){
