@@ -1,0 +1,11 @@
+SnowTale.exe
+*.obj
+*.res
+*.ppm
+/frame.png
+/panel.png
+/check
+/inter
+/layout
+/verify
+/dist/

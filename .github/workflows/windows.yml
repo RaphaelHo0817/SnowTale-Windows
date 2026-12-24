@@ -1,0 +1,58 @@
+name: Windows build and simulation tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ziglang==0.13.0
+      - run: ./build.ps1
+        shell: pwsh
+      - name: Run simulation tests
+        shell: pwsh
+        run: |
+          foreach ($test in @('test','interaction_test','release_test','v2_test')) {
+            python -m ziglang cc -target x86_64-windows-gnu -O1 "$test.c" -lm -o "$test.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Compile failed for $test" }
+            & ".\$test.exe"
+            if ($LASTEXITCODE -ne 0) { throw "Test failed for $test" }
+          }
+      - name: Package executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist/SnowTale | Out-Null
+          Copy-Item SnowTale.exe,LICENSE,THIRD_PARTY_NOTICES.md,README.md,CHANGELOG.md,music*.mp3 dist/SnowTale/
+          Copy-Item Start-CPU.cmd dist/SnowTale/
+          Compress-Archive -Path dist/SnowTale -DestinationPath dist/SnowTale-Windows-x64-2.0-preview.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnowTale-Windows-x64-2.0-preview
+          path: dist/SnowTale-Windows-x64-2.0-preview.zip
+
+  publish-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SnowTale-Windows-x64-2.0-preview
+      - name: Publish preview release after Windows tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if ! gh release view v2.0.0-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v2.0.0-preview SnowTale-Windows-x64-2.0-preview.zip --repo "$GITHUB_REPOSITORY" --title "SnowTale Windows 2.0 Preview" --notes "Preview. Simulation tests run on Windows. Desktop UI, GPU drivers and multi-monitor behavior still require manual verification. See README for current limitations." --prerelease --target "$GITHUB_SHA"
+          fi
